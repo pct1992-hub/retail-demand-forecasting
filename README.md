@@ -16,7 +16,7 @@ A 12-week sales forecast for every item in every store, built in R and scored on
 ## Where to Start
 
 - **[One-page summary](report/summary.pdf)** for a planning manager: what improved, what didn't, and what to do about it.
-- **[Full report](report/report.html)**: how the forecast was built, tested, and where it fell short. Download it and open it in a browser.
+- **[Full report](https://pct1992-hub.github.io/retail-demand-forecasting/)**: how the forecast was built, tested, and where it fell short.
 - **[Method](report/method.md)**: every rule, written down before the final test.
 
 ## The Dashboard
