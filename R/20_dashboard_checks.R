@@ -1,0 +1,26 @@
+# Test copy only: a page that compares the dashboard's measures with the R export files
+F <- c(week_start="dateTime", level="string", state_id="string", store_id="string", dept_id="string", item_id="string", model="string", forecast_units="double", lower_units="double", upper_units="double", actual_units="double", forecast_dollars="double", actual_dollars="double")
+cc <- function(v) unlist(lapply(names(v), \(n) column(n, v[[n]], n)))
+table("Check", cc(F), read_csv_m("forecasts.csv", F, list(Keep = 'Table.SelectRows(PREV, each ([model] = "Final forecast" or [model] = "Same week last year") and ([level] <> "item-store" or ([store_id] = "CA_3" and [week_start] >= #date(2016, 2, 27))))')))
+A <- c(test_set="string", level="string", segment_type="string", segment="string", weeks_ahead_group="string", model="string", wape="double", bias="double", fva="double")
+table("CheckAcc", cc(A), read_csv_m("accuracy.csv", A, list(Named = sprintf('Table.AddColumn(PREV, "lv", each Record.Field(%s, [level]), type text)', rec(paste0('"', LV, '"'))), Slim = 'Table.RenameColumns(Table.RemoveColumns(PREV, {"level"}), {{"lv", "level"}})')))
+ctx <- function(m, extra = "") sprintf('VAR w = Check[week_start] VAR a = Check[state_id] VAR b = Check[store_id] VAR c = Check[dept_id] VAR d = Check[item_id] RETURN CALCULATE(%s, ALL(Check), Weeks[Week] = w, FILTER(ALL(Items), (a = "All" || Items[State] = a) && (b = "All" || Items[Store] = b) && (c = "All" || Items[Department] = c || d <> "All") && (d = "All" || Items[Item] = d))%s)', m, extra)
+gap <- function(model, col, m, extra = "", keep = "TRUE()") sprintf('MAXX(FILTER(ALL(Check), Check[model] = "%s" && %s), ABS(Check[%s] - (%s)))', model, keep, col, ctx(m, extra))
+RNG <- 'Check[level] IN {"item", "item-store", "store-department"}'; NOR <- 'NOT(Check[level] IN {"item", "item-store", "store-department"})'
+acc_gap <- function(col, m, k = 1) sprintf('MAXX(FILTER(ALL(CheckAcc), CheckAcc[model] = "Final forecast"), VAR a = CheckAcc[test_set] VAR b = CheckAcc[level] VAR c = CheckAcc[segment_type] VAR d = CheckAcc[segment] VAR e = CheckAcc[weeks_ahead_group] VAR v = CheckAcc[%s] RETURN ABS(v * %d - CALCULATE([%s], ALL(CheckAcc), Accuracy[Test type] = a, Accuracy[Level] = b, Accuracy[Segment type] = c, Accuracy[Segment] = d, Accuracy[Weeks ahead] = e)))', col, k, m)
+lev <- function(over, level) sprintf('CALCULATE(ABS(DIVIDE(SUMX(%s, [Forecast error] * [Actual]), [Actual]) - MAXX(FILTER(ALL(CheckAcc), CheckAcc[test_set] = "Clean test" && CheckAcc[level] = "%s" && CheckAcc[segment_type] = "All" && CheckAcc[weeks_ahead_group] = "All" && CheckAcc[model] = "Final forecast"), CheckAcc[wape])), Tests[Test type] = "Clean test")', over, level)
+tests <- c("01 rows compared (forecasts)" = "COUNTROWS(ALL(Check))", "02 rows compared (accuracy)" = "COUNTROWS(ALL(CheckAcc))",
+  "03 forecast units" = gap("Final forecast", "forecast_units", "[Final forecast]"), "04 actual units" = gap("Final forecast", "actual_units", "[Actual]"),
+  "05 last year units" = gap("Same week last year", "forecast_units", "[Same week last year]"),
+  "06 forecast dollars" = gap("Final forecast", "forecast_dollars", "[Final forecast]", ', Show[Show] = "Dollars"'), "07 actual dollars" = gap("Final forecast", "actual_dollars", "[Actual]", ', Show[Show] = "Dollars"'),
+  "08 range low" = gap("Final forecast", "lower_units", "[Range low]", keep = RNG), "09 range high" = gap("Final forecast", "upper_units", "[Range high]", keep = RNG),
+  "10 ranges shown where they should be blank" = sprintf('COUNTROWS(FILTER(ALL(Check), Check[model] = "Final forecast" && %s && NOT(ISBLANK(%s)))) + 0', NOR, ctx("[Range low]")),
+  "11 error" = acc_gap("wape", "Error: final forecast"), "12 bias" = acc_gap("bias", "Bias: final forecast"), "13 value added (points)" = acc_gap("fva", "Points gained on last year", 100),
+  "14 explorer error, total" = lev('ROW("x", 1)', "Total"), "15 explorer error, store" = lev("VALUES(Items[Store])", "Store"), "16 explorer error, item" = lev("VALUES(Items[Item])", "Item"), "17 explorer error, item in store" = lev("VALUES(Items[item_store])", "Item in store"),
+  "18 exceptions against forecasts" = "MAXX(ALL(Tests), VAR t = Tests[Test] RETURN ABS(CALCULATE([Miss (units)], ALL(Tests), Tests[Test] = t) - CALCULATE([Final forecast] - [Actual], ALL(Tests), Tests[Test] = t)))")
+sw <- paste0("SWITCH(SELECTEDVALUE(CheckName[Check]),\n", paste0('"', names(tests), '", ', unname(tests), collapse = ",\n"), ")")
+table("CheckName", column("Check", "string", "Check"), paste0("#table(type table [Check = text], {", paste0('{"', names(tests), '"}', collapse = ", "), "})"), measure("Largest difference", sw, "0.000000"))
+m <- file.path(ROOT, SM, "definition/model.tmdl"); writeLines(c(readLines(m), "ref table Check", "ref table CheckAcc", "ref table CheckName", ""), m)
+page("checks", "Checks"); heading("Largest difference between Power BI and the R files", "Test copy")
+visual("res", 24, 90, 900, 610, "tableEx", list(Values = list(C("CheckName.Check"), M("CheckName.Largest difference"))), title = "Checks", sort = sort_by("CheckName.Check", "Column", "Ascending"))
+put_json(list("$schema" = paste0(SCHEMA, "item/report/definition/pagesMetadata/1.0.0/schema.json"), pageOrder = c("exceptions", "explorer", "accuracy", "method", "checks"), activePageName = "checks"), RP, "definition/pages/pages.json")

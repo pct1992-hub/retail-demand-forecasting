@@ -1,0 +1,77 @@
+---
+format:
+  typst:
+    papersize: us-letter
+    margin: {x: 0.8in, y: 0.6in}
+    mainfont: "Calibri"
+    fontsize: 10.5pt
+    section-numbering: ""
+    keep-typ: false
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(data.table); library(ggplot2)
+R <- function(f) fread(file.path("results", paste0(f, ".csv")))
+CLEAN <- "Clean test"; FINAL <- "Final Forecast"; LAST <- "Same Week Last Year"; MA <- "Moving Average"
+levels <- R("levels")[period == CLEAN]; gain <- R("gain")[period == CLEAN]; held <- R("held")[period == CLEAN]; facts <- R("facts")
+one  <- function(x) { stopifnot(length(x) == 1, !is.na(x)); x }
+wape <- function(l, m) one(levels[level == l & model == m, wape])
+bias <- function(m) one(levels[level == "Total" & model == m, bias])
+fact <- function(n) one(facts[name == n, value])
+p1 <- function(v) paste0(formatC(100 * v, format = "f", digits = 1), "%")
+u  <- function(v) round(100 * v)
+num <- function(v) format(round(v), big.mark = ",", trim = TRUE)
+```
+
+```{=typst}
+#set document(title: "Better Item Forecasts, With Totals Still to Watch", author: "Peter Thompson")
+#set page(numbering: none)
+#set par(justify: false)
+#text(size: 19pt, weight: "bold")[Better Item Forecasts, With Totals Still to Watch]
+#v(-9pt)
+#text(size: 10.5pt, fill: rgb("#555555"))[Summary for planning managers: 150 food items in 10 Walmart stores, forecast 12 weeks ahead \ Peter Thompson, December 26, 2026]
+#v(2pt)
+```
+
+**For individual items in individual stores, the new forecast missed by `r u(wape("Item in Store", FINAL))` units for every 100 sold. Repeating last year's sales missed by `r u(wape("Item in Store", LAST))`.** It was scored once, on 12 weeks of sales it had never seen (February 27 to May 20, 2016). It is not yet the best choice for store or company totals, and it ran too low.
+
+```{r}
+#| fig-width: 7
+#| fig-height: 1.75
+#| fig-dpi: 300
+#| fig-alt: "Bar chart of units missed per 100 sold for items in stores: new forecast, ETS, 13-week average, and last year's sales."
+d <- levels[level == "Item in Store" & model %in% c(FINAL, "ETS", MA, LAST)]
+d[, what := factor(c("Final Forecast" = "New Forecast", "ETS" = "Smoothing (ETS)", "Moving Average" = "13-Week Average", "Same Week Last Year" = "Last Year's Sales")[model], rev(c("New Forecast", "Smoothing (ETS)", "13-Week Average", "Last Year's Sales")))]
+ggplot(d, aes(100 * wape, what, fill = model == FINAL)) + geom_col(width = .66) + geom_text(aes(label = u(wape)), hjust = -.3, size = 3.6, color = "#333333") +
+  scale_fill_manual(values = c("TRUE" = "#257de0", "FALSE" = "#c4c4c4"), guide = "none") + scale_x_continuous(limits = c(0, 78), expand = c(0, 0)) +
+  labs(x = NULL, y = NULL, title = "Units Missed for Every 100 Sold, Items in Stores") + theme_minimal(base_size = 11) +
+  theme(panel.grid = element_blank(), axis.text.x = element_blank(), axis.text.y = element_text(color = "#333333"), plot.title = element_text(face = "bold", size = 11), plot.title.position = "plot")
+```
+
+## What Improved
+
+- **Items in stores.** Error fell by `r formatC(100 * gain[against == LAST, gain], format = "f", digits = 1)` points against last year's sales and `r formatC(100 * gain[against == MA, gain], format = "f", digits = 1)` points against a 13-week average.
+- **A usable range.** Each item forecast comes with a low and a high. Actual sales landed inside that range `r u(held$held)`% of the time, against a target of 80%.
+
+## What Didn't
+
+- **It didn't clearly beat a simpler method.** Exponential smoothing (ETS), a standard method that gives recent weeks more weight, came within a point of it on items in stores.
+- **Totals.** For all items and stores together, it missed by `r p1(wape("Total", FINAL))`. ETS missed by `r p1(wape("Total", "ETS"))`.
+- **It ran low.** The forecast was `r p1(abs(bias(FINAL)))` under actual sales, which risks empty shelves if ordered as is.
+- **Price and holidays added little.** Handling long stretches of zero sales helped far more.
+
+## What to Do About It
+
+1. **Plan items by store from this forecast and its range,** not from last year's number.
+2. **Set totals with a second method.** Compare the summed forecast with ETS, and settle the difference before the S&OP meeting. If you can run only one method, ETS is a reasonable choice.
+3. **Check for bias every cycle.** If the forecast runs low two or three times in a row, raise it.
+4. **Review the biggest misses first.** `r num(fact("rows_for_half"))` of `r num(fact("exception_rows"))` item-and-store pairs held half of all the units missed. The Power BI dashboard ranks them.
+5. **Before using this on live orders, add stock records and the promotion calendar.** This data has neither, so it can't tell an empty shelf from no demand.
+
+## Keep in Mind
+
+This is one 12-week test on public data that ends in 2016. Another season could go differently. Forecasts assume prices are set 12 weeks ahead. The full report covers the method, every test, and all the limits. Source: M5 Forecasting - Accuracy, Kaggle. Walmart did not review this work.

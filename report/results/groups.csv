@@ -1,0 +1,41 @@
+type,group,model,wape,units
+Volume,low,Final Forecast,0.531879085106125,24047
+Volume,medium,Final Forecast,0.462376802788055,43813
+Volume,high,Final Forecast,0.411816799847649,128805
+Volume,low,ETS,0.545264181817428,24047
+Volume,medium,ETS,0.4761910047965,43813
+Volume,high,ETS,0.414297516166962,128805
+Volume,low,Driver Model,0.555917151131693,24047
+Volume,medium,Driver Model,0.476130159806994,43813
+Volume,high,Driver Model,0.434229243963356,128805
+Volume,low,Moving Average,0.568409301016279,24047
+Volume,medium,Moving Average,0.494161374653466,43813
+Volume,high,Moving Average,0.483964131827181,128805
+Volume,low,Same Week Last Year,0.759355876792563,24047
+Volume,medium,Same Week Last Year,0.671660501185985,43813
+Volume,high,Same Week Last Year,0.707992104940981,128805
+Weeks ahead,1-4,Final Forecast,0.406843522242843,65168
+Weeks ahead,5-12,Final Forecast,0.453083305831729,131497
+Weeks ahead,1-4,ETS,0.400464617471696,65168
+Weeks ahead,5-12,ETS,0.465724979671041,131497
+Weeks ahead,1-4,Driver Model,0.421095038239502,65168
+Weeks ahead,5-12,Driver Model,0.476952377176635,131497
+Weeks ahead,1-4,Moving Average,0.477938676839978,65168
+Weeks ahead,5-12,Moving Average,0.505790421659225,131497
+Weeks ahead,1-4,Same Week Last Year,0.705487827909876,65168
+Weeks ahead,5-12,Same Week Last Year,0.706520944321046,131497
+Department,FOODS_1,Final Forecast,0.574284987914082,25715
+Department,FOODS_2,Final Forecast,0.36428209310725,48684
+Department,FOODS_3,Final Forecast,0.43830522172503,122266
+Department,FOODS_1,ETS,0.568934282111787,25715
+Department,FOODS_2,ETS,0.393535176831432,48684
+Department,FOODS_3,ETS,0.437978704053721,122266
+Department,FOODS_1,Driver Model,0.582366609061037,25715
+Department,FOODS_2,Driver Model,0.399340014678629,48684
+Department,FOODS_3,Driver Model,0.455913349311901,122266
+Department,FOODS_1,Moving Average,0.632582000927325,25715
+Department,FOODS_2,Moving Average,0.399723807537463,48684
+Department,FOODS_3,Moving Average,0.50651228280332,122266
+Department,FOODS_1,Same Week Last Year,0.976239548901419,25715
+Department,FOODS_2,Same Week Last Year,0.617885832021893,48684
+Department,FOODS_3,Same Week Last Year,0.68453586065187,122266

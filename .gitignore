@@ -1,0 +1,19 @@
+# Kaggle's M5 rules do not allow the data to be published or redistributed.
+# Raw files, and any table or chart that carries item-level units or prices, stay on this computer.
+data/raw/
+data/processed/
+report/figures/
+
+# Built by R/19_build_dashboard.R, which writes this computer's folder path into it.
+# Power BI also keeps a copy of the data in there.
+dashboard/
+*.pbix
+
+# Private planning notes
+Retail_Demand_Forecasting_Project_Context_Brief.md
+
+.Rhistory
+.RData
+.Rproj.user/
+.quarto/
+*_files/

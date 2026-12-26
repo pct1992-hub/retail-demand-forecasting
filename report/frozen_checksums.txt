@@ -1,0 +1,6 @@
+f29117a9d2aef0a305f5725b74c68349  00_config.R
+6916b5637f77f424b845802573fe158b  09_model_functions.R
+c7826fb2482354a2508c2a24c5dd3143  16_final_test.R
+31998da1caed9c41a814a5f9237fa752  frozen_method.csv
+8f396fdc1774446e4831f8a24df3fdce  range_widths.csv
+0a2e09251bd6ec52037601ab1cd2aed3  moving_average_windows.csv

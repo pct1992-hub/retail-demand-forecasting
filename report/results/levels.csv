@@ -1,0 +1,106 @@
+period,model,level,wape,bias
+Year before the test,Final Forecast,Total,0.0629357837505492,0.00427481206955175
+"Test year, already seen",Final Forecast,Total,0.0946129066004843,-0.0503866328681318
+Clean test,Final Forecast,Total,0.0970873199604758,-0.0970873199604758
+Year before the test,ETS,Total,0.0902862559691547,0.0521343825244051
+"Test year, already seen",ETS,Total,0.0994383297532119,-0.00705442538856217
+Clean test,ETS,Total,0.0676837892845963,-0.0300936867034393
+Year before the test,Driver Model,Total,0.0805334403902738,-0.0773661576076275
+"Test year, already seen",Driver Model,Total,0.12282577505048,-0.118054630499073
+Clean test,Driver Model,Total,0.177200025728692,-0.177200025728692
+Year before the test,Moving Average,Total,0.0786202285055073,0.0380562112918778
+"Test year, already seen",Moving Average,Total,0.0904924003444952,-0.0260508427167602
+Clean test,Moving Average,Total,0.088705706110938,-0.0839682474492931
+Year before the test,Same Week Last Year,Total,0.0963775094649613,0.0836548332394631
+"Test year, already seen",Same Week Last Year,Total,0.0851066318586725,0.0543131122099791
+Clean test,Same Week Last Year,Total,0.129456377400851,-0.122990090528798
+Year before the test,Final Forecast,State,0.0730828808309334,0.00427481206955186
+"Test year, already seen",Final Forecast,State,0.104741688850957,-0.0503866328681317
+Clean test,Final Forecast,State,0.101260918089892,-0.0970873199604751
+Year before the test,ETS,State,0.101607540867532,0.0521343825244051
+"Test year, already seen",ETS,State,0.109374770343224,-0.00705442538856222
+Clean test,ETS,State,0.0693601324674903,-0.03009368670344
+Year before the test,Driver Model,State,0.0846828609114513,-0.0773661576076275
+"Test year, already seen",Driver Model,State,0.133989166579568,-0.118054630499073
+Clean test,Driver Model,State,0.177200025728692,-0.177200025728692
+Year before the test,Moving Average,State,0.0926403346636921,0.0380562112918779
+"Test year, already seen",Moving Average,State,0.100056231476731,-0.0260508427167602
+Clean test,Moving Average,State,0.102212469857959,-0.0839682474492943
+Year before the test,Same Week Last Year,State,0.106511648445558,0.0836548332394633
+"Test year, already seen",Same Week Last Year,State,0.0947266653002026,0.0543131122099791
+Clean test,Same Week Last Year,State,0.154661284613233,-0.122990090528799
+Year before the test,Final Forecast,Store,0.0969492997833909,0.00427481206955178
+"Test year, already seen",Final Forecast,Store,0.119799420442966,-0.0503866328681318
+Clean test,Final Forecast,Store,0.108778140516118,-0.0970873199604753
+Year before the test,ETS,Store,0.116995797374909,0.0521343825244052
+"Test year, already seen",ETS,Store,0.128253563965199,-0.00705442538856233
+Clean test,ETS,Store,0.084350869585525,-0.0300936867034398
+Year before the test,Driver Model,Store,0.133374264084643,-0.0773661576076275
+"Test year, already seen",Driver Model,Store,0.144256119810947,-0.118054630499073
+Clean test,Driver Model,Store,0.178165537278258,-0.177200025728692
+Year before the test,Moving Average,Store,0.108914084138472,0.0380562112918778
+"Test year, already seen",Moving Average,Store,0.123930022608941,-0.02605084271676
+Clean test,Moving Average,Store,0.113072796575199,-0.0839682474492937
+Year before the test,Same Week Last Year,Store,0.147564414017022,0.0836548332394632
+"Test year, already seen",Same Week Last Year,Store,0.156284659602906,0.0543131122099791
+Clean test,Same Week Last Year,Store,0.175704487717301,-0.122990090528798
+Year before the test,Final Forecast,Department,0.0943513935166578,0.00427481206955184
+"Test year, already seen",Final Forecast,Department,0.111212543374881,-0.0503866328681319
+Clean test,Final Forecast,Department,0.111994036134492,-0.0970873199604755
+Year before the test,ETS,Department,0.121993301041303,0.0521343825244053
+"Test year, already seen",ETS,Department,0.11739796429149,-0.00705442538856285
+Clean test,ETS,Department,0.0757077022348311,-0.0300936867034398
+Year before the test,Driver Model,Department,0.099704600884562,-0.0773661576076274
+"Test year, already seen",Driver Model,Department,0.136780408822429,-0.118054630499073
+Clean test,Driver Model,Department,0.177200025728692,-0.177200025728692
+Year before the test,Moving Average,Department,0.111782747034255,0.0380562112918776
+"Test year, already seen",Moving Average,Department,0.110906761160048,-0.0260508427167598
+Clean test,Moving Average,Department,0.131704245211988,-0.0839682474492948
+Year before the test,Same Week Last Year,Department,0.129251368433946,0.083654833239463
+"Test year, already seen",Same Week Last Year,Department,0.142140365936641,0.0543131122099792
+Clean test,Same Week Last Year,Department,0.158449843447174,-0.122990090528798
+Year before the test,Final Forecast,Department in Store,0.13682603456056,0.0042748120695518
+"Test year, already seen",Final Forecast,Department in Store,0.145736627512851,-0.0503866328681318
+Clean test,Final Forecast,Department in Store,0.136904566073189,-0.0970873199604753
+Year before the test,ETS,Department in Store,0.156333104294779,0.0521343825244052
+"Test year, already seen",ETS,Department in Store,0.155836568520213,-0.00705442538856228
+Clean test,ETS,Department in Store,0.114954425262082,-0.0300936867034398
+Year before the test,Driver Model,Department in Store,0.161830292495196,-0.0773661576076275
+"Test year, already seen",Driver Model,Department in Store,0.166855232053588,-0.118054630499073
+Clean test,Driver Model,Department in Store,0.18907491927547,-0.177200025728692
+Year before the test,Moving Average,Department in Store,0.151647806896853,0.0380562112918778
+"Test year, already seen",Moving Average,Department in Store,0.157357104946528,-0.0260508427167599
+Clean test,Moving Average,Department in Store,0.15733940378895,-0.0839682474492938
+Year before the test,Same Week Last Year,Department in Store,0.195746830475719,0.0836548332394632
+"Test year, already seen",Same Week Last Year,Department in Store,0.223037197027519,0.0543131122099791
+Clean test,Same Week Last Year,Department in Store,0.219854535925011,-0.122990090528799
+Year before the test,Final Forecast,Item,0.304989448596742,0.00427481206955181
+"Test year, already seen",Final Forecast,Item,0.326006313567165,-0.0503866328681318
+Clean test,Final Forecast,Item,0.26526434802236,-0.0970873199604753
+Year before the test,ETS,Item,0.320454567011716,0.0521343825244052
+"Test year, already seen",ETS,Item,0.328402323538366,-0.00705442538856229
+Clean test,ETS,Item,0.249831327931178,-0.0300936867034399
+Year before the test,Driver Model,Item,0.31585942949227,-0.0773661576076275
+"Test year, already seen",Driver Model,Item,0.351356487694041,-0.118054630499073
+Clean test,Driver Model,Item,0.292607959745855,-0.177200025728692
+Year before the test,Moving Average,Item,0.342696296016179,0.0380562112918777
+"Test year, already seen",Moving Average,Item,0.349368885856691,-0.0260508427167599
+Clean test,Moving Average,Item,0.32913408001502,-0.0839682474492939
+Year before the test,Same Week Last Year,Item,0.444585813491962,0.0836548332394632
+"Test year, already seen",Same Week Last Year,Item,0.471931886438558,0.0543131122099791
+Clean test,Same Week Last Year,Item,0.442764638813758,-0.122990090528798
+Year before the test,Final Forecast,Item in Store,0.510009067108518,0.00427481206955181
+"Test year, already seen",Final Forecast,Item in Store,0.518051852392149,-0.0503866328681318
+Clean test,Final Forecast,Item in Store,0.437761035895947,-0.0970873199604753
+Year before the test,ETS,Item in Store,0.538428455427605,0.0521343825244052
+"Test year, already seen",ETS,Item in Store,0.534126055468339,-0.0070544253885623
+Clean test,ETS,Item in Store,0.444099945812414,-0.0300936867034399
+Year before the test,Driver Model,Item in Store,0.52892973369451,-0.0773661576076275
+"Test year, already seen",Driver Model,Item in Store,0.540878075162788,-0.118054630499073
+Clean test,Driver Model,Item in Store,0.458443181011302,-0.177200025728692
+Year before the test,Moving Average,Item in Store,0.54015974045028,0.0380562112918777
+"Test year, already seen",Moving Average,Item in Store,0.548438441269371,-0.0260508427167599
+Clean test,Moving Average,Item in Store,0.496561313752985,-0.0839682474492939
+Year before the test,Same Week Last Year,Item in Store,0.726435748552334,0.0836548332394632
+"Test year, already seen",Same Week Last Year,Item in Store,0.77030987644742,0.0543131122099791
+Clean test,Same Week Last Year,Item in Store,0.70617860516419,-0.122990090528798

@@ -1,0 +1,239 @@
+---
+title: "Forecasting 150 Food Items in 10 Walmart Stores"
+subtitle: "A 12-week forecast for every item in every store, scored on weeks it had never seen"
+author: "Peter Thompson"
+date: 2026-12-26
+date-format: "MMMM D, YYYY"
+published-title: "Date"
+format:
+  html:
+    theme: cosmo
+    css: report.css
+    toc: true
+    toc-location: left
+    toc-title: "Contents"
+    embed-resources: true
+    fig-width: 8
+    fig-height: 4.2
+    fig-dpi: 200
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(data.table); library(ggplot2)
+R <- function(f) fread(file.path("results", paste0(f, ".csv")))
+levels <- R("levels"); starts <- R("starts"); groups <- R("groups"); gain <- R("gain"); held <- R("held")
+drivers <- R("drivers"); opts <- R("options"); sizes <- R("sizes"); facts <- R("facts")
+CLEAN <- "Clean test"; SEEN <- "Test year, already seen"; BEFORE <- "Year before the test"
+FINAL <- "Final Forecast"; LAST <- "Same Week Last Year"; MA <- "Moving Average"
+
+p1  <- function(v) paste0(formatC(100 * v, format = "f", digits = 1), "%")
+pt  <- function(v) formatC(100 * v, format = "f", digits = 1)
+p0  <- function(v) paste0(round(100 * v), "%")
+num <- function(v) format(round(v), big.mark = ",", trim = TRUE)
+sgn <- function(v) paste0(ifelse(v > 0, "+", ""), p1(v))
+one <- function(x) { stopifnot(length(x) == 1, !is.na(x)); x }
+fact <- function(n) one(facts[name == n, value])
+wape <- function(l, m, p = CLEAN) one(levels[level == l & model == m & period == p, wape])
+bias <- function(m, p = CLEAN) one(levels[level == "Total" & model == m & period == p, bias])
+g  <- function(b, p = CLEAN) { x <- gain[against == b & period == p]; stopifnot(nrow(x) == 1); x }
+rng <- function(b, p = CLEAN) paste0(pt(g(b, p)$low), " to ", pt(g(b, p)$high))
+size <- function(n, m) one(sizes[items == n & model == m, wape])
+
+COL <- c("Final Forecast" = "#257de0", "ETS" = "#00a888", "Moving Average" = "#e76624", "Same Week Last Year" = "#8a8a8a")
+theme_set(theme_minimal(base_size = 13) + theme(
+  panel.grid.minor = element_blank(), panel.grid.major.y = element_blank(), panel.grid.major.x = element_line(color = "#e8e8e8"),
+  axis.title = element_text(color = "#555555", size = 11), axis.text = element_text(color = "#333333"), legend.position = "top",
+  legend.justification = "left", legend.title = element_blank(), plot.title.position = "plot", plot.title = element_text(face = "bold"), plot.subtitle = element_text(color = "#555555")))
+```
+
+## What I Found
+
+**For individual items in individual stores, the forecast cut error to `r p1(wape("Item in Store", FINAL))`, from `r p1(wape("Item in Store", LAST))` when repeating last year's sales.** A 13-week moving average missed by `r p1(wape("Item in Store", MA))`. I scored it once, on 12 weeks of sales it had never seen.
+
+**It has two weaknesses.** It did not clearly beat ETS, a standard method that gives recent weeks more weight. It also ran `r p1(abs(bias(FINAL)))` too low.
+
+```{r tbl-main}
+#| tbl-cap: "Results on the clean test, February 27 to May 20, 2016. Lower error is better."
+m <- c(FINAL, "ETS", "Driver Model", MA, LAST)
+t1 <- data.table(Forecast = m, a = sapply(m, \(x) p1(wape("Item in Store", x))), b = sapply(m, \(x) p1(wape("Item", x))), c = sapply(m, \(x) p1(wape("Total", x))), d = sapply(m, \(x) sgn(bias(x))))
+t1[1, names(t1) := lapply(.SD, \(v) paste0("**", v, "**"))]
+knitr::kable(t1, col.names = c("Forecast", "Error, Item in Store", "Error, Item", "Error, Total", "Bias"), align = "lrrrr")
+```
+
+**Error** is the total miss divided by total units sold, known as WAPE. An error of 44% means that for every 100 units sold, the weekly forecasts were off by 44 units in total. **Bias** shows direction. Minus means the forecast was too low overall.
+
+**What a planner should take from this:**
+
+- Use the item-by-store forecast in place of last year's numbers or a simple average.
+- Check the total against a second method, and watch for a forecast that keeps running low.
+- After each cycle, review the biggest misses first. Of `r num(fact("exception_rows"))` item-and-store pairs, `r num(fact("rows_for_half"))` held half of all the units missed.
+
+## The Question and the Data
+
+How much of each item should we expect to sell in each store over the next 12 weeks, how far off could we be, and which items need attention?
+
+The data is Walmart's public sales history from the [M5 forecasting competition on Kaggle](https://www.kaggle.com/competitions/m5-forecasting-accuracy). It has daily unit sales, weekly prices, and a calendar with holidays and SNAP food-benefit days, for 10 stores in California, Texas, and Wisconsin.
+
+- **Items:** 150 from the Foods category, drawn at random. I split all Foods items into high, medium, and low sellers and drew 50 from each, using only sales from before the test year. I did not pick items that happened to forecast well.
+- **Size:** `r num(fact("series"))` item-and-store pairs over `r num(fact("weeks"))` full weeks, from January 2011 to May 2016. Weeks run Saturday to Friday, to match Walmart's price weeks. The last two days made a partial week, so I dropped them.
+- **Checks:** All `r num(fact("checks_passed"))` data checks passed, including that weekly units add back to the raw file.
+
+One pattern shaped everything after it. **`r p0(fact("zero_share"))` of the weeks an item was on sale had no sales at all**, and `r num(fact("series_long_gap"))` of the `r num(fact("series"))` pairs had at least one stretch of eight or more weeks at zero. The data can't say whether the shelf was empty, the item was paused, or nobody wanted it. I kept those weeks in the data and in every score.
+
+## How I Kept the Test Fair
+
+A forecast can look good because it was adjusted until it fit the test. To avoid that, I split the work by date.
+
+| Period | Forecast Start Dates | What It Was Used For |
+|---|---|---|
+| Year Before the Test | June 2014 to February 2015 (4) | Every choice about the method |
+| Test Year, Already Seen | June, September, and December 2015 (3) | Checking progress. What I saw there shaped what I tried next, so they are not a clean test. |
+| **Clean Test** | **February 27, 2016 (1)** | **Scored once, after the method was frozen** |
+
+At each start date, the forecast used only sales from before that date. Holidays, SNAP days, and prices for the 12 weeks ahead were allowed, on the assumption that a retailer sets prices in advance. I also blanked out the test weeks and ran the forecast again, and the numbers did not change. That shows no future sales leaked in.
+
+## Where Simple Forecasts Miss
+
+Before building anything complex, I looked at why the moving average misses.
+
+```{r fig-floor}
+#| fig-cap: "Error for items in stores, on the three test-year periods I had already seen."
+#| fig-height: 3
+#| fig-alt: "Bar chart. Moving average error, the final forecast's error, the error from knowing each item's true 12-week average, and the error from pure chance."
+f <- data.table(what = c("Moving Average", "Final Forecast", "Knowing Each Item's True\n12-Week Average in Advance", "Chance Alone, if Sales Were\nPurely Random Around It"),
+                v = c(fact("ma_error"), wape("Item in Store", FINAL, SEEN), fact("known_average"), fact("random_floor")), k = c("a", "b", "c", "c"))
+f[, what := factor(what, rev(what))]
+ggplot(f, aes(v, what, fill = k)) + geom_col(width = .62) + geom_text(aes(label = p1(v)), hjust = -.15, size = 4, color = "#333333") +
+  scale_fill_manual(values = c(a = "#e76624", b = "#257de0", c = "#c4c4c4"), guide = "none") +
+  scale_x_continuous(labels = scales::percent, limits = c(0, .63), expand = c(0, 0)) + labs(x = NULL, y = NULL, title = "A Large Part of the Error Is Hard to Remove")
+```
+
+**A large part of the error is hard to remove.** Someone who knew each item's true average for the next 12 weeks would still miss by `r p0(fact("known_average"))`, because weekly sales of one item in one store jump around. If sales were purely random counts around that average, chance alone would cause an error of `r p0(fact("random_floor"))`. An error near zero is not a realistic goal at this level.
+
+A few sources of the misses were visible:
+
+- **Long gaps in sales.** Weeks tied to a gap made up `r p0(fact("gap_share_before"))` to `r p0(fact("gap_share_test"))` of the moving average's error.
+- **SNAP days.** In weeks with five or more SNAP days, the moving average ran `r round(100 * (fact("snap0_bias_before") - fact("snap5_bias_before")))` to `r round(100 * (fact("snap0_bias_test") - fact("snap5_bias_test")))` points lower against actual sales than in weeks with none. SNAP days fall early in the month, so they overlap with paydays, and I can't separate the two.
+- **Holidays.** Foods sales ran about 8% lower in Christmas week and 6% lower in Halloween week, after allowing for SNAP days. Other holidays moved them by less.
+- **Price changes.** Only `r p0(fact("price_rows_test"))` of forecast weeks had a price 5% or more away from its recent level, so price had little room to help.
+
+## The Forecast
+
+The final forecast is the plain average of three forecasts for each item in each store:
+
+1. **Driver model.** A regression with ARIMA errors, which means it learns from an item's own recent pattern plus outside drivers. The drivers are SNAP days and price against the item's usual price.
+2. **ETS.** Exponential smoothing, which gives recent weeks more weight.
+3. **Moving average** of the last 13 weeks.
+
+Forecasts for each store, state, and department, and for the total, are the item forecasts added up, so every level agrees. Each item forecast has an 80% range, sized from past misses.
+
+I also gave the driver model and ETS a rule for gaps. If an item has stopped selling before the start date, for longer than chance would explain, its forecast is scaled down. How far depends on how other Foods items came back after similar gaps.
+
+**Why an average?** Three methods that miss in different ways cancel out some of each other's misses. On the year before the test, the average had the lowest error of everything I tried.
+
+```{r tbl-options}
+#| tbl-cap: "Methods compared on the year before the test. Error is for items in stores."
+o <- opts[(option == "average_of_three" & blend == 0) | (option %in% c("driver_signed", "snap_only") & blend == .25) | option %in% c("ets", "moving_avg")]
+o[, Method := c(average_of_three = "**Average of Three (Chosen)**", driver_signed = "Driver Model", snap_only = "Driver Model Without Price", ets = "ETS", moving_avg = "13-Week Moving Average")[option]]
+o <- rbind(o[order(wape), .(Method, wape, bias)], levels[period == BEFORE & level == "Item in Store" & model == LAST, .(Method = "Same Week Last Year", wape, bias)])
+stopifnot(nrow(o) == 6)
+knitr::kable(o[, .(Method, p1(wape), sgn(bias))], col.names = c("Method", "Error", "Bias"), align = "lrr")
+```
+
+## What Happened on the Clean Test
+
+```{r fig-levels}
+#| fig-cap: "Clean test, February 27 to May 20, 2016."
+#| fig-height: 4.6
+#| fig-alt: "Dot chart of error at seven levels, from total to item in store, for four forecasts. The same numbers are in the table below."
+L <- levels[period == CLEAN & model %in% names(COL)][, `:=`(level = factor(level, rev(unique(levels$level))), model = factor(model, names(COL)))]
+L <- L[order(-as.integer(model))]   # the final forecast is drawn last, on top
+ggplot(L, aes(wape, level)) + geom_line(aes(group = level), color = "#d5d5d5", linewidth = 1.2) +
+  geom_point(aes(color = model, shape = model), size = 3.6) + scale_color_manual(values = COL) + scale_shape_manual(values = c(16, 17, 15, 18)) +
+  scale_x_continuous(labels = scales::percent, limits = c(0, .75), expand = c(0, 0)) + labs(x = "Error (Lower Is Better)", y = NULL, title = "Error Grows as You Zoom In, and So Does the Gain Over Last Year")
+```
+
+```{r tbl-levels}
+#| tbl-cap: "Error at each level on the clean test."
+w <- dcast(levels[period == CLEAN], level ~ model, value.var = "wape")[match(unique(levels$level), level)]
+knitr::kable(w[, .(level, p1(get(FINAL)), p1(ETS), p1(`Driver Model`), p1(get(MA)), p1(get(LAST)))], col.names = c("Level", "Final Forecast", "ETS", "Driver Model", "Moving Average", "Last Year"), align = "lrrrrr")
+```
+
+**Items in stores.** The forecast cut error by `r pt(g(LAST)$gain)` points against last year and `r pt(g(MA)$gain)` points against the moving average. The 95% range for the gain over the moving average is `r rng(MA)` points. That range shows how much the result depends on which 150 items were drawn. It does not cover how another season might go.
+
+**Higher levels.** Error falls as items are added together, because misses in opposite directions cancel out. That helps every method, so the lead over last year shrinks to `r pt(wape("Total", LAST) - wape("Total", FINAL))` points for the total. ETS did better at every level above items in stores. For the total, the final forecast missed by `r p1(wape("Total", FINAL))`, against `r p1(wape("Total", "ETS"))` for ETS and `r p1(wape("Total", MA))` for the moving average.
+
+```{r tbl-groups}
+#| tbl-cap: "Error for items in stores on the clean test, by group."
+G <- dcast(groups[model %in% names(COL)], type + group ~ model, value.var = "wape")
+G <- G[order(match(type, c("Volume", "Weeks ahead", "Department")), match(group, c("high", "medium", "low")), group)]
+G[, label := fcase(type == "Volume", paste0(c(high = "High", medium = "Medium", low = "Low")[group], " Sellers"), type == "Weeks ahead", paste0("Weeks ", sub("-", " to ", group), " Ahead"), type == "Department", paste("Department", group))]
+knitr::kable(G[, .(label, p1(get(FINAL)), p1(ETS), p1(get(MA)), p1(get(LAST)))], col.names = c("Group", "Final Forecast", "ETS", "Moving Average", "Last Year"), align = "lrrrr")
+```
+
+**Ranges.** The 80% range held `r p1(held[period == CLEAN, held])` of actual weekly sales for items in stores, close to its target. Misses above the range were about twice as common as misses below it (`r p1(held[period == CLEAN, above])` and `r p1(held[period == CLEAN, below])`), which fits a forecast that ran low. I don't show ranges for the total, or for whole states, stores, or departments. In testing, those ranges held far less often than 80% of the time.
+
+## What Didn't Work
+
+**It didn't clearly beat ETS.** The gain over ETS was `r pt(g("ETS")$gain)` points, with a range of `r rng("ETS")`. That range includes zero, so I can't claim a win. In the two earlier periods the gain was larger and clear of zero.
+
+```{r fig-gain}
+#| fig-cap: "Points of error removed for items in stores. Bars show the 95% range across items."
+#| fig-height: 3.4
+#| fig-alt: "Range chart of the gain over the moving average and over ETS in three periods. Only the clean-test gain over ETS crosses zero."
+x <- gain[against %in% c(MA, "ETS")][, `:=`(period = factor(period, rev(c(BEFORE, SEEN, CLEAN)), rev(c("Year Before the Test", "Test Year, Already Seen", "Clean Test"))), against = factor(paste("Gain Over", ifelse(against == MA, "the Moving Average", against)), c("Gain Over the Moving Average", "Gain Over ETS")))]
+ggplot(x, aes(100 * gain, period)) + geom_vline(xintercept = 0, color = "#666666") + geom_linerange(aes(xmin = 100 * low, xmax = 100 * high), color = "#84b9f3", linewidth = 2.4) +
+  geom_point(color = "#1b64be", size = 3.6) + geom_label(aes(label = paste0("+", pt(gain))), vjust = -.45, size = 3.8, color = "#333333", fill = "white", linewidth = 0, label.padding = unit(.1, "lines")) + facet_wrap(~against) +
+  scale_x_continuous(limits = c(-1.5, 9.5), breaks = c(0, 3, 6, 9)) + labs(x = "Points of Error Removed", y = NULL, title = "The Gain Over the Moving Average Held Up. The Gain Over ETS Didn't.") + theme(strip.text = element_text(face = "bold", hjust = 0, size = 11), plot.title = element_text(size = 13), panel.spacing.x = unit(1.4, "lines"))
+```
+
+**It ran low.** On the clean test every method forecast too little, including last year's sales and the moving average, so sales in these weeks were higher than recent history suggested. The driver model was the furthest off, at `r p1(abs(bias("Driver Model")))` too low, and it pulled the average down. One likely reason is that it forecasts the middle outcome for each item. When sales have occasional big weeks, the middle sits below the average, and those small shortfalls add up across 1,500 pairs.
+
+```{r fig-bias}
+#| fig-cap: "Bias of the total forecast at each of the eight start dates."
+#| fig-height: 3.8
+#| fig-alt: "Line chart of bias at eight start dates for the final forecast and ETS. The final forecast has been 8 to 11 percent low at the last three."
+b <- starts[model %in% c(FINAL, "ETS")][order(start_week)]; b[, model := factor(model, c(FINAL, "ETS"))]; b[, lab := factor(format(as.Date(start_week), "%b %Y"), unique(format(as.Date(start_week), "%b %Y")))]
+ggplot(b, aes(lab, bias, color = model, group = model)) + geom_hline(yintercept = 0, color = "#666666") + geom_vline(xintercept = 4.5, linetype = "dashed", color = "#aaaaaa") +
+  geom_line(linewidth = 1) + geom_point(aes(shape = model), size = 3.2) + scale_color_manual(values = COL[c(FINAL, "ETS")]) + scale_shape_manual(values = c("Final Forecast" = 16, "ETS" = 17)) +
+  annotate("text", x = 4.4, y = .145, label = "Used to Choose the Method", hjust = 1, size = 3.6, color = "#555555") + annotate("text", x = 4.6, y = .145, label = "Test Year", hjust = 0, size = 3.6, color = "#555555") +
+  scale_y_continuous(labels = \(v) paste0(ifelse(v > 0, "+", ""), round(100 * v), "%"), limits = c(-.15, .155)) + labs(x = "Forecast Start", y = "Bias", title = "The Forecast Ran Low at the Last Three Start Dates") +
+  theme(panel.grid.major.x = element_blank(), panel.grid.major.y = element_line(color = "#e8e8e8"))
+```
+
+**The drivers added little.** The plan was to build the forecast around price, SNAP, and holidays. SNAP days helped by only `r pt(fact("snap_gain"))` points. Christmas and Halloween terms made it slightly worse, so I dropped them. Price made no clear difference. The rule for gaps in sales was worth far more, at `r pt(fact("gap_rule_gain"))` points. Averaging the three methods took `r pt(opts[option == "driver_signed" & blend == .25, wape] - opts[option == "average_of_three" & blend == 0, wape])` points off the driver model's error on the year before the test.
+
+**A small sample misled me.** I built the first version on 20 items in 3 stores. There, the driver model beat the moving average, `r p1(size(20, "driver_model"))` to `r p1(size(20, "moving_avg"))`. On 150 items in 10 stores the lead was gone, `r p1(size(150, "driver_model"))` to `r p1(size(150, "moving_avg"))`. One popular item had carried most of the early win. I chose the final method on all 150 items, by a rule I set before seeing the scores.
+
+**Complex reconciliation wasn't worth it.** I compared five ways of making the levels agree, including minimum trace. On the year before the test, simply adding up the items averaged 18.3% error across levels, and the best alternative averaged 17.8%. I had set a rule in advance to keep the simpler method when the gap was under half a point.
+
+## What a Planner Should Do With This
+
+- **For ordering by item and store,** use the final forecast with its 80% range. The range matters as much as the number, because a typical item's weekly sales can land well away from the forecast.
+- **For totals,** compare it with ETS before committing. The final forecast was closer at `r starts[model %in% c(FINAL, "ETS")][, .(w = total_wape[model == FINAL] < total_wape[model == "ETS"]), start_week][, sum(w)]` of the 8 start dates, but ETS was closer at the last three, including the clean test.
+- **Track bias every cycle.** Two or three low periods in a row are a signal to raise the forecast, or to lean more on ETS. I did not make that change here, because the clean test was already used and I would have no fair way to check it.
+- **Work the exceptions, not the whole list.** The 100 largest misses on the clean test were `r p0(100 / fact("exception_rows"))` of the pairs and `r p0(fact("top100_share"))` of the units missed over the 12 weeks.
+- **Expect to investigate.** Simple rules found a likely driver for `r p0(fact("driver_share"))` of missed units, such as a sales trend already under way or an item that stopped selling. The rest had no visible cause in this data. These labels show what happened alongside a miss, not proof of what caused it.
+
+The Power BI dashboard that goes with this report ranks those exceptions and lets you drill from the total down to one item in one store.
+
+## Limits
+
+1. **Sales are not demand.** There are no stock records. A zero could be an empty shelf, so true demand may be higher than these forecasts.
+2. **Promotions are invisible.** Price cuts show up in the prices. Displays, ads, and other promotions don't.
+3. **Items are anonymous.** There are no names or pack sizes, so I can't explain a miss with product knowledge.
+4. **There is no cost data,** so I don't estimate margin or the dollar value of better inventory.
+5. **Prices are treated as planned.** The forecast uses the price actually charged in each future week. A planner would need to have set it by the start date.
+6. **The clean test is one 12-week season,** from late February to May. Another season could go differently.
+7. **The data ends in May 2016.** Shopping patterns may have changed since.
+8. **Low sellers get no special method yet.** Items with many zero weeks may do better with a method built for them. That is a planned next step, along with safety stock.
+
+## How to Rerun It
+
+Kaggle's rules don't allow the data to be shared, so the project holds the code and summary tables only. To rebuild it, accept the competition rules on Kaggle, download the zip file to `data/raw/`, and run `run_all.R`. The method, including every rule fixed before the clean test, is in `report/method.md`. The forecasts were built in R with the `fable` package.
+
+Source: M5 Forecasting - Accuracy, Kaggle. Walmart did not review this work.
